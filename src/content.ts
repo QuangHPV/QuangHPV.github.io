@@ -112,6 +112,7 @@ export const sideQuests = [
     date: 'Dec 2026',
     body: ['An Android app for my own phone.', 'It reads Health Connect (Cronometer, Hevy, Strava), corrects what those apps get wrong with a rule engine, and keeps the raw records so any day can be recomputed.', 'It is local-first: a small Mac hub on a private network runs the Claude requests and serves app updates, with no cloud.'],
     href: '',
+    codeNote: 'Code to be released',
     media: { type: 'frame', src: '/media/reckon.html', ratio: '420 / 860', alt: 'Animation of the Reckon mobile app.', narrow: true, side: true },
   },
 ];

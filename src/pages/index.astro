@@ -325,6 +325,7 @@ const emailCode = Buffer.from(`${profile.emailUser}@${profile.emailDomain}`).toS
                   <div class="txt">
                     <h3>{p.title}</h3>
                     {p.href && <div class="org"><a href={p.href}><Icon name="github" />Code</a></div>}
+                    {p.codeNote && <div class="org"><Icon name="github" />{p.codeNote}</div>}
                     {[p.body].flat().map((t) => <p>{t}</p>)}
                   </div>
                   <Media media={p.media} />
