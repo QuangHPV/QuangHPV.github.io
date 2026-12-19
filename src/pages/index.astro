@@ -1,10 +1,13 @@
 ---
-import { profile, experience, projects, education } from '../content';
+import Icon from '../components/Icon.astro';
+import Media from '../components/Media.astro';
+import { profile, experience, projects, sideQuests, education } from '../content';
 // Built at deploy time, so this is the date of the last publish.
 const updated = new Date().toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
 const photoUrl = profile.url.replace(/\/$/, '') + profile.photo;
 // Shown to people without JavaScript and to scrapers: "name [at] domain [dot] com"
-const emailText = `${profile.emailUser} [at] ${profile.emailDomain.replace(/\./g, ' [dot] ')}`;
+// Encoded, so crawlers that read the HTML find no address.
+const emailCode = Buffer.from(`${profile.emailUser}@${profile.emailDomain}`).toString('base64');
 ---
 <!doctype html>
 <html lang="en">
@@ -27,7 +30,7 @@ const emailText = `${profile.emailUser} [at] ${profile.emailDomain.replace(/\./g
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
 
@@ -38,139 +41,162 @@ const emailText = `${profile.emailUser} [at] ${profile.emailDomain.replace(/\./g
       document.documentElement.dataset.theme = theme;
     </script>
 
-    <style>
+    <style is:global>
       :root {
         --bg: #ffffff;
-        --surface: #f6f7f9;
-        --text: #22262b;
-        --muted: #5d646c;
-        --line: #e3e6ea;
-        --accent: #c62828;
-        --accent-soft: rgba(198, 40, 40, 0.12);
-        --photo-radius: 50%; /* use 14px for a rounded square */
-        --photo-glow: 0 10px 28px -6px rgba(34, 38, 43, 0.34);
-        --warn: #9a5b00;
-        --warn-bg: #fff4de;
-        --body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
-        --head: 'Plus Jakarta Sans', 'Figtree', system-ui, sans-serif;
+        --surface: #f0f7fc;
+        --text: #111111;
+        --muted: #111111; /* no grey text */
+        --line: #e2e2e2;
+        --accent: #0277bd;
+        --warn: #0277bd;
+        --body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+        --head: 'IBM Plex Sans', system-ui, sans-serif;
+        --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
       }
-      :root[data-theme='dark'] {
-        --bg: #131416;
-        --surface: #1b1c1f;
-        --text: #e8e9eb;
-        --muted: #a2a7ae;
-        --line: #2b2d31;
-        --accent: #ff6b61;
-        --accent-soft: rgba(255, 107, 97, 0.16);
-        --photo-glow: 0 0 34px 2px rgba(255, 255, 255, 0.28);
-        --warn: #f0b95a;
-        --warn-bg: #2b2415;
+      [data-theme='dark'] {
+        --bg: #111111;
+        --surface: #1a1a1a;
+        --text: #f2f2f2;
+        --muted: #f2f2f2;
+        --line: #2c2c2c;
+        --accent: #3ed1c6;
+        --warn: #3ed1c6;
       }
-
       * { box-sizing: border-box; }
-      html { scroll-behavior: smooth; scroll-padding-top: 84px; }
-      body {
-        margin: 0; background: var(--bg); color: var(--text);
-        font: 17px/1.7 var(--body); -webkit-font-smoothing: antialiased;
-        transition: background-color .25s, color .25s;
-      }
-      ::selection { background: var(--accent); color: #fff; }
+      html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+      body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 var(--body); -webkit-font-smoothing: antialiased; }
+      ::selection { background: var(--accent); color: var(--bg); }
+      /* only links are coloured; they get an underline on hover */
       a { color: var(--accent); text-decoration: none; }
       a:hover { text-decoration: underline; text-underline-offset: 3px; }
-      :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 3px; }
-      .skip { position: absolute; left: -999px; top: 8px; background: var(--accent); color: #fff; padding: 6px 12px; border-radius: 4px; z-index: 20; }
+      :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+      .skip { position: absolute; left: -999px; top: 8px; background: var(--text); color: var(--bg); padding: 6px 12px; z-index: 20; }
       .skip:focus { left: 8px; }
-      [hidden] { display: none !important; }
-      svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+      svg { flex-shrink: 0; }
 
-      /* title bar */
-      .bar { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
-      .bar-in { max-width: 64rem; margin: 0 auto; padding: 0 24px; height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-      .brand { font: 700 1.05rem var(--head); color: var(--text); letter-spacing: -0.01em; }
-      .brand:hover { text-decoration: none; color: var(--accent); }
-      .tools { display: flex; align-items: center; gap: 4px; }
-      .bar nav { display: flex; align-items: center; gap: 4px; }
-      .bar nav a { color: var(--muted); font-size: 15px; font-weight: 500; padding: 6px 12px; border-radius: 6px; }
-      .bar nav a:hover { color: var(--text); background: var(--surface); text-decoration: none; }
-      .bar nav a.active { color: var(--accent); background: var(--accent-soft); }
-      #theme { background: none; border: 0; color: var(--muted); padding: 7px; border-radius: 6px; cursor: pointer; display: flex; margin-left: 4px; }
-      #theme:hover { color: var(--accent); background: var(--surface); }
+      /* top bar */
+      .bar { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--line); }
+      .bar-in { max-width: 78rem; margin: 0 auto; padding: 0 28px; height: 52px; display: flex; align-items: center; justify-content: space-between; }
+      .brand { font: 600 1rem var(--head); color: var(--text); }
+      .tools { display: flex; align-items: center; gap: 8px; }
+      .bar nav { display: flex; gap: 22px; margin-right: 8px; }
+      .bar nav a { color: var(--text); font: 400 14px var(--mono); padding: 4px 0; }
+      .bar nav a:hover { color: var(--accent); text-decoration: none; }
+      .bar nav a.active { color: var(--accent); }
+      #theme { background: none; border: 0; color: var(--muted); padding: 6px; cursor: pointer; display: flex; border-radius: 3px; }
+      #theme:hover { color: var(--accent); }
+      #theme svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .i-sun { display: none; }
       [data-theme='dark'] .i-sun { display: block; }
       [data-theme='dark'] .i-moon { display: none; }
 
       /* page */
-      .layout { max-width: 64rem; margin: 0 auto; padding: 48px 24px 40px; display: grid; grid-template-columns: 14rem 1fr; gap: 0 64px; }
+      .layout { max-width: 78rem; margin: 0 auto; padding: 40px 28px 28px; display: grid; grid-template-columns: 15rem 1fr; gap: 0 48px; }
 
       /* personal details */
-      aside { position: sticky; top: 108px; align-self: start; }
-      .photo { width: 100%; max-width: 10.5rem; aspect-ratio: 1; object-fit: cover; object-position: center 20%; border-radius: var(--photo-radius); display: block; background: #fff; border: 3px solid var(--bg); box-shadow: 0 0 0 1px var(--line), var(--photo-glow); }
-      .role { margin: 24px 0 8px; line-height: 1.4; }
-      .role strong { display: block; font: 700 1.05rem var(--head); letter-spacing: -0.01em; }
+      aside { position: sticky; top: 80px; align-self: start; }
+      .photo { width: 100%; max-width: 9.5rem; aspect-ratio: 1; object-fit: cover; object-position: center 20%; border-radius: 3px; display: block; background: var(--surface); border: 1px solid var(--line); }
+      .role { margin: 22px 0 8px; line-height: 1.4; }
+      .role strong { display: block; font: 600 1rem var(--head); }
       .role span { color: var(--muted); font-size: 15px; }
-      .status { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; font-size: 13.5px; color: var(--muted); line-height: 1.4; }
-      .status i { width: 8px; height: 8px; border-radius: 50%; background: #2e9d57; box-shadow: 0 0 0 3px rgba(46, 157, 87, 0.2); flex-shrink: 0; }
+      .status { display: flex; align-items: center; gap: 8px; margin: 0 0 18px; font: 400 13px/1.4 var(--mono); color: var(--muted); }
+      .status i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
       .contact { list-style: none; padding: 0; margin: 0; font-size: 15px; display: grid; gap: 8px; }
       .contact li { display: flex; align-items: center; gap: 10px; }
-      .contact li > a { min-width: 0; overflow-wrap: anywhere; }
-      .contact li > svg { color: var(--muted); }
-      #copy { background: none; border: 0; padding: 4px; color: var(--muted); cursor: pointer; display: flex; border-radius: 4px; }
-      #copy:hover { color: var(--accent); background: var(--surface); }
-      .copied { display: flex; color: var(--accent); padding: 4px; }
+      .contact li > a { min-width: 0; white-space: nowrap; }
+      .contact svg { width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      [hidden] { display: none !important; }
+      #copy { background: none; border: 0; padding: 4px; cursor: pointer; display: flex; border-radius: 3px; }
+      #copy .i-tick, #copy.done .i-copy { display: none; }
+      #copy.done .i-tick { display: block; }
+      #copy svg { stroke: var(--text); }
 
       /* main */
-      h1 { font: 800 2.15rem/1.2 var(--head); letter-spacing: -0.025em; margin: -6px 0 20px; }
-      h1 span { color: var(--accent); white-space: nowrap; }
-      main p { margin: 0 0 16px; }
-      .story :global(a) { text-decoration: none; color: var(--accent); font-weight: 500; }
-      .story :global(a:hover) { text-decoration: underline; text-underline-offset: 3px; }
-      .story :global(mark) { background: linear-gradient(transparent 58%, var(--accent-soft) 58%); color: inherit; font-weight: 500; padding: 0 1px; }
-      .nopubs { background: var(--surface); border-left: 3px solid var(--accent); padding: 12px 18px; border-radius: 0 8px 8px 0; margin-top: 24px; }
+      h1 { font: 600 2rem/1.25 var(--head); letter-spacing: -0.02em; margin: -4px 0 18px; }
+      h1 span { color: var(--accent); }
+      main p { margin: 0 0 12px; }
+      .story mark, .nopubs mark { background: none; color: inherit; }
+      .nopubs { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); }
 
-      section { padding-top: 56px; }
-      h2 { font: 700 1.4rem/1.2 var(--head); letter-spacing: -0.015em; margin: 0 0 24px; display: flex; align-items: center; gap: 12px; }
-      h2::before { content: ''; width: 5px; height: 1.1em; background: var(--accent); border-radius: 3px; }
+      section { padding-top: 44px; }
+      h2 { font: 500 13px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 20px; display: flex; align-items: center; gap: 10px; }
+      /* the section line runs on from its heading */
+      h2::after { content: ''; flex: 1; height: 1px; margin-left: 6px; background: var(--line); }
+      h2 .ico { color: var(--accent); width: 15px; height: 15px; margin: 0; }
 
-      /* entries sit on a thin timeline: each line runs from its dot to the next dot */
-      .entry { position: relative; padding: 0 0 32px 30px; }
+      /* entries are rows: date on the left, text on the right */
+      .entry { display: grid; grid-template-columns: 9rem 1fr; gap: 0 20px; padding: 0 0 24px; }
       .entry:last-child { padding-bottom: 4px; }
-      .entry::before { content: ''; position: absolute; left: 0; top: 8px; width: 11px; height: 11px; transform: translateX(-50%); border-radius: 50%; background: var(--bg); border: 2px solid var(--muted); z-index: 1; }
-      .entry:not(:last-child)::after { content: ''; position: absolute; left: 0; top: 13.5px; bottom: -13.5px; width: 1px; transform: translateX(-50%); background: var(--line); }
-      .entry.current::before { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
-      .list { margin-left: 6px; }
-      .top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
-      .top h3 { font: 700 1.12rem/1.4 var(--head); margin: 0; }
-      .when { color: var(--muted); font-size: 14px; white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums; }
-      .org { font-size: 15.5px; margin: 0 0 8px; color: var(--muted); }
-      .org a { font-weight: 600; }
+      .when { color: var(--muted); font: 400 13.5px/1.9 var(--mono); }
+      .entry.current .when { font-weight: 600; }
+      .body h3 { font: 600 1.1rem/1.45 var(--head); margin: 0; }
+      .org { font-size: 15px; margin: 2px 0 8px; color: var(--muted); }
       .entry p { margin: 0; }
-      .unpub { display: inline-block; margin-left: 8px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--warn); background: var(--warn-bg); border-radius: 4px; padding: 1px 7px; vertical-align: 2px; }
-      .arrow { display: inline-block; transition: transform .15s; }
-      a:hover .arrow { transform: translate(2px, -2px); }
+      .unpub { margin-left: 8px; font: 500 11px var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--warn); border: 1px solid var(--line); padding: 1px 6px; border-radius: 3px; vertical-align: 2px; }
       .note { color: var(--muted); font-size: 15.5px; }
 
-      footer { max-width: 64rem; margin: 24px auto 0; padding: 20px 24px 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+      .ico { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.14em; margin-right: 6px; flex-shrink: 0; }
+      .media { margin: 18px 0 0; width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 3px; overflow: hidden; aspect-ratio: var(--ratio); }
+      .media.narrow { width: auto; height: 520px; max-width: 100%; margin-left: auto; margin-right: auto; }
+      .media video, .media img, .media iframe { display: block; width: 100%; height: 100%; border: 0; object-fit: contain; }
+      .frames { display: flex; gap: 20px; justify-content: center; margin-top: 18px; }
+      .frames .media { margin: 0; }
+      .carousel { margin-top: 18px; }
+      .carousel .stack { display: grid; overflow: hidden; }
+      .carousel .slide { grid-area: 1 / 1; margin: 0; transform: translateX(100%); opacity: 0; transition: transform .6s ease, opacity .6s ease; }
+      .carousel .slide.active { transform: none; opacity: 1; }
+      .carousel.still .slide { transition: none; }
+      .carousel.still .arrow.hint { animation: none; }
+      .carousel.still .spot .dim { opacity: 1; animation: none; }
+      .carousel .slide.prev { transform: translateX(-100%); opacity: 0; }
+      .carousel .media { margin: 0; position: relative; background: #fff; }
+      .carousel .media img { object-fit: contain; }
+      .carousel figcaption { margin-top: 10px; font-size: 15px; line-height: 1.5; }
+      .spot { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .spot .dim { fill: rgba(0, 0, 0, 0.55); opacity: 0; }
+      .slide.active .spot .dim { animation: dimin .8s .7s ease both; }
+      @keyframes dimin { to { opacity: 1; } }
+      .nav { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+      .dots { display: flex; gap: 8px; }
+      .dot { width: 22px; height: 4px; padding: 0; border: 0; background: var(--line); cursor: pointer; border-radius: 2px; }
+      .dot.on { background: var(--accent); }
+      .count { font: 500 13px var(--mono); }
+      .arrow { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 1px solid var(--accent); border-radius: 4px; background: none; color: var(--accent); cursor: pointer; }
+      .arrow .ico { margin: 0; width: 18px; height: 18px; }
+      .arrow:hover { background: var(--accent); color: var(--bg); }
+      .arrow.hint { animation: nudge 1.4s ease-in-out infinite; }
+      @keyframes nudge { 0%, 60%, 100% { transform: translateX(0); } 75% { transform: translateX(6px); } 90% { transform: translateX(0); } }
+      .media.bare { border: 0; background: none; }
+      .body.split { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 40px; align-items: start; }
+      .body.split .media { margin: 0; }
+      /* centre the date and text together against the tall phone, date level with the title */
+      @media (min-width: 761px) {
+        .entry:has(.split) { grid-template-columns: 9rem minmax(0, 1fr) auto; grid-template-rows: 1fr auto 1fr; }
+        .entry .body.split { display: contents; }
+        .entry:has(.split) .when { grid-area: 2 / 1; }
+        .body.split .txt { grid-area: 2 / 2; }
+        .body.split .media { grid-area: 1 / 3 / -1; margin-left: 20px; }
+      }
+      .body.split p + p { margin-top: 12px; }
+      .body.split .media.narrow { height: 460px; }
+      @media (max-width: 760px) { .body.split { grid-template-columns: minmax(0, 1fr); } .body.split .media { margin-top: 18px; } }
+      footer { max-width: 78rem; margin: 16px auto 0; padding: 18px 28px 32px; border-top: 1px solid var(--line); color: var(--muted); font: 400 13px var(--mono); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 
       @media (max-width: 760px) {
         .bar-in { height: auto; padding: 10px 20px; flex-wrap: wrap; }
         .tools { display: contents; }
-        .bar nav { order: 3; width: 100%; overflow-x: auto; margin-left: -10px; gap: 0; scrollbar-width: none; }
-        .bar nav a { padding: 6px 10px; }
-        #theme { margin-left: 0; }
-        /* minmax(0, ...) stops a long line from stretching the page past the screen */
+        .bar nav { order: 3; width: 100%; overflow-x: auto; gap: 18px; margin: 0; scrollbar-width: none; }
         .layout { grid-template-columns: minmax(0, 1fr); padding-top: 28px; }
-        aside { position: static; margin-bottom: 36px; display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0 22px; align-items: center; }
-        .photo { max-width: 7.5rem; box-shadow: 5px 5px 0 var(--accent-soft); }
+        aside { position: static; margin-bottom: 36px; display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0 22px; align-items: start; }
+        .photo { max-width: 7.5rem; grid-row: 1 / span 2; }
         .role { margin-top: 0; }
-        .photo { grid-row: 1 / span 2; }
-        h1 { font-size: 1.7rem; }
-        .top { flex-direction: column; gap: 0; }
-        .when { order: -1; }
+        h1 { font-size: 1.6rem; }
+        .entry { grid-template-columns: minmax(0, 1fr); }
+        .when { margin-bottom: 2px; }
         footer { padding-left: 20px; padding-right: 20px; }
       }
-      @media (prefers-reduced-motion: reduce) {
-        * { transition: none !important; scroll-behavior: auto !important; }
-      }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
     </style>
   </head>
   <body>
@@ -185,6 +211,7 @@ const emailText = `${profile.emailUser} [at] ${profile.emailDomain.replace(/\./g
             <a href="#research">Research</a>
             <a href="#projects">Projects</a>
             <a href="#education">Education</a>
+            <a href="#side-quests">Side quests</a>
           </nav>
           <button id="theme" type="button" aria-label="Switch between light and dark mode">
             <svg class="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>
@@ -206,13 +233,11 @@ const emailText = `${profile.emailUser} [at] ${profile.emailDomain.replace(/\./g
           <ul class="contact">
             <li>
               <svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" /><path d="M22 6l-10 7L2 6" /></svg>
-              <a class="email" data-u={profile.emailUser} data-d={profile.emailDomain}>{emailText}</a>
+              <a class="email" data-e={emailCode}>Email</a>
               <button id="copy" type="button" aria-label="Copy email address" hidden>
-                <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                <svg class="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                <svg class="i-tick" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg>
               </button>
-              <span class="copied" id="copied" hidden>
-                <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg>
-              </span>
             </li>
             <li>
               <svg viewBox="0 0 24 24"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" /></svg>
@@ -234,50 +259,81 @@ const emailText = `${profile.emailUser} [at] ${profile.emailDomain.replace(/\./g
         </section>
 
         <section id="research">
-          <h2>Research</h2>
+          <h2><Icon name="flask" />Research</h2>
           <div class="list">
             {experience.map((e) => (
               <div class={e.current ? 'entry current' : 'entry'}>
-                <div class="top"><h3>{e.title}</h3><span class="when">{e.dates}</span></div>
-                <div class="org">
-                  <a href={e.orgHref}>{e.org}</a>, supervised by {e.advisors.map((a, i) => (
-                    <>{i > 0 && ', '}<a href={a.href}>{a.name}</a></>
-                  ))}
+                <div class="when">{e.dates}</div>
+                <div class="body">
+                  <h3>{e.title}</h3>
+                  <div class="org">
+                    {e.org}, supervised by {e.advisors.map((a, i) => (
+                      <>{i > 0 && ', '}<a href={a.href}><Icon name="user" />{a.name}</a></>
+                    ))}
+                  </div>
+                  <p>
+                    {e.body}
+                    {e.unpublished && <span class="unpub" title="Not published yet"><Icon name="lock" />unpublished</span>}
+                  </p>
+                  <Media media={e.media} />
                 </div>
-                <p>
-                  {e.body}
-                  {e.unpublished && <span class="unpub" title="Not published yet">unpublished</span>}
-                </p>
               </div>
             ))}
           </div>
         </section>
 
         <section id="projects">
-          <h2>Projects</h2>
+          <h2><Icon name="box" />Projects</h2>
           <div class="list">
             {projects.map((p) => (
               <div class="entry">
-                <div class="top"><h3>{p.title}</h3><span class="when">{p.date}</span></div>
-                <div class="org"><a href={p.href}>Code <span class="arrow">↗</span></a></div>
-                <p>{p.body}</p>
+                <div class="when">{p.date}</div>
+                <div class="body">
+                  <h3>{p.title}</h3>
+                  {p.href && <div class="org"><a href={p.href}><Icon name="github" />Code</a></div>}
+                  <p>{p.body}</p>
+                  <Media media={p.media} />
+                </div>
               </div>
             ))}
           </div>
         </section>
 
         <section id="education">
-          <h2>Education</h2>
+          <h2><Icon name="cap" />Education</h2>
           <div class="list">
             {education.map((e) => (
               <div class={e.current ? 'entry current' : 'entry'}>
-                <div class="top"><h3>{e.title}</h3><span class="when">{e.dates}</span></div>
-                <div class="org"><a href={e.href}>{e.school}</a></div>
-                {e.note && <p class="note">{e.note}</p>}
+                <div class="when">{e.dates}</div>
+                <div class="body">
+                  <h3>{e.title}</h3>
+                  <div class="org">{e.school}</div>
+                  {e.note && <p class="note">{e.note}</p>}
+                </div>
               </div>
             ))}
           </div>
         </section>
+
+        <section id="side-quests">
+          <h2><Icon name="compass" />Side quests</h2>
+          <div class="list">
+            {sideQuests.map((p) => (
+              <div class="entry">
+                <div class="when">{p.date}</div>
+                <div class={p.media.side ? 'body split' : 'body'}>
+                  <div class="txt">
+                    <h3>{p.title}</h3>
+                    {p.href && <div class="org"><a href={p.href}><Icon name="github" />Code</a></div>}
+                    {[p.body].flat().map((t) => <p>{t}</p>)}
+                  </div>
+                  <Media media={p.media} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
       </main>
     </div>
 
@@ -287,6 +343,39 @@ const emailText = `${profile.emailUser} [at] ${profile.emailDomain.replace(/\./g
     </footer>
 
     <script is:inline>
+      // Carousels: arrows, dots, keys and swipe. The next arrow nudges until the first use, as a hint.
+      document.querySelectorAll('[data-carousel]').forEach(function (c) {
+        var slides = c.querySelectorAll('.slide'), dots = c.querySelectorAll('.dot'), count = c.querySelector('.count'), next = c.querySelector('.next'), cur = 0;
+        function show(n) {
+          n = (n + slides.length) % slides.length;
+          slides.forEach(function (s, i) {
+            s.classList.toggle('active', i === n);
+            s.classList.toggle('prev', i < n);
+          });
+          dots.forEach(function (d, i) { d.classList.toggle('on', i === n); });
+          count.textContent = (n + 1) + ' / ' + slides.length;
+          cur = n;
+        }
+        var fixed = location.search.match(/[?&]slide=(\d)/); // ?slide=N shows figure N without animation
+        if (fixed) { c.classList.add('still'); show(+fixed[1] - 1); return; }
+        function go(n) { next.classList.remove('hint'); show(n); }
+        dots.forEach(function (d, i) { d.addEventListener('click', function () { go(i); }); });
+        c.querySelector('.prev').addEventListener('click', function () { go(cur - 1); });
+        next.addEventListener('click', function () { go(cur + 1); });
+        c.tabIndex = 0;
+        c.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowRight') go(cur + 1);
+          if (e.key === 'ArrowLeft') go(cur - 1);
+        });
+        var x0 = null;
+        c.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+        c.addEventListener('touchend', function (e) {
+          if (x0 === null) return;
+          var dx = e.changedTouches[0].clientX - x0; x0 = null;
+          if (Math.abs(dx) > 40) go(cur + (dx < 0 ? 1 : -1));
+        });
+      });
+
       // Light / dark toggle
       document.getElementById('theme').addEventListener('click', function () {
         var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -296,19 +385,18 @@ const emailText = `${profile.emailUser} [at] ${profile.emailDomain.replace(/\./g
 
       // Build the email address in the browser, so it is not in the page source.
       var mail = document.querySelector('.email');
-      var address = mail.dataset.u + '@' + mail.dataset.d;
+      var address = atob(mail.dataset.e);
       mail.href = 'mailto:' + address;
       mail.textContent = address;
       document.querySelectorAll('a[data-mail]').forEach(function (a) { a.href = 'mailto:' + address; });
       var copy = document.getElementById('copy');
-      var copied = document.getElementById('copied');
       if (navigator.clipboard) {
         copy.hidden = false;
         copy.addEventListener('click', function () {
           navigator.clipboard.writeText(address).then(function () {
-            copy.hidden = true;
-            copied.hidden = false;
-            setTimeout(function () { copied.hidden = true; copy.hidden = false; }, 1500);
+            copy.classList.add('done');
+            copy.setAttribute('aria-label', 'Copied');
+            setTimeout(function () { copy.classList.remove('done'); copy.setAttribute('aria-label', 'Copy email address'); }, 1500);
           });
         });
       }

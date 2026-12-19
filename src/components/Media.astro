@@ -1,0 +1,53 @@
+---
+const { media } = Astro.props;
+const id = 'spot' + Math.random().toString(36).slice(2, 8);
+---
+{media && media.type === 'carousel' && (
+  <div class="carousel" data-carousel style={`--ratio:${media.ratio}`}>
+    <div class="stack">
+      {media.slides.map((sl, i) => (
+        <figure class={i === 0 ? 'slide active' : 'slide'}>
+          <div class="media" style={`--ratio:${media.ratio}`}>
+            <img src={sl.src} alt={sl.alt} loading="lazy" />
+            {sl.spotlight && (
+              <svg class="spot" viewBox="0 0 1440 810" aria-hidden="true">
+                <defs>
+                  <mask id={`${id}${i}`}>
+                    <rect width="1440" height="810" fill="white" />
+                    {sl.spotlight.map((o) => <ellipse cx={o.cx} cy={o.cy} rx={o.rx} ry={o.ry} fill="black" />)}
+                  </mask>
+                </defs>
+                <rect class="dim" width="1440" height="810" mask={`url(#${id}${i})`} />
+              </svg>
+            )}
+          </div>
+          <figcaption set:html={sl.caption}></figcaption>
+        </figure>
+      ))}
+    </div>
+    <div class="nav">
+      <button type="button" class="arrow prev" aria-label="Previous figure"><svg viewBox="0 0 24 24" class="ico"><path d="M15 5l-7 7 7 7" /></svg></button>
+      <div class="dots" role="tablist">
+        {media.slides.map((_, i) => <button type="button" class={i === 0 ? 'dot on' : 'dot'} aria-label={`Show figure ${i + 1}`}></button>)}
+      </div>
+      <span class="count">1 / {media.slides.length}</span>
+      <button type="button" class="arrow next hint" aria-label="Next figure"><svg viewBox="0 0 24 24" class="ico"><path d="M9 5l7 7-7 7" /></svg></button>
+    </div>
+  </div>
+)}
+{media && media.type === 'frames' && (
+  <div class="frames">
+    {media.srcs.map((src) => (
+      <figure class="media narrow bare" style={`--ratio:${media.ratio}`}>
+        <iframe src={src} title={media.alt} loading="lazy" scrolling="no"></iframe>
+      </figure>
+    ))}
+  </div>
+)}
+{media && ['video', 'image', 'frame'].includes(media.type) && (
+  <figure class={media.narrow ? 'media narrow bare' : 'media'} style={`--ratio:${media.ratio}`}>
+    {media.type === 'video' && <video src={media.src} poster={media.poster} autoplay muted loop playsinline preload="metadata" aria-label={media.alt}></video>}
+    {media.type === 'image' && <img src={media.src} alt={media.alt} loading="lazy" />}
+    {media.type === 'frame' && <iframe src={media.src} title={media.alt} loading="lazy" scrolling="no"></iframe>}
+  </figure>
+)}
